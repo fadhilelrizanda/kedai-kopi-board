@@ -9,6 +9,7 @@ import {
   listTodayOrders,
   type OrderErrorCode,
 } from './orders.js';
+import { getTodayStats } from './stats.js';
 import { validateNewOrder } from './validation.js';
 
 export interface AppDeps {
@@ -66,6 +67,10 @@ export function createApp(deps: AppDeps): express.Express {
 
   app.get('/api/orders', (_req, res) => {
     res.set('cache-control', 'no-store').json({ orders: listTodayOrders(deps.db, now()) });
+  });
+
+  app.get('/api/stats', (_req, res) => {
+    res.set('cache-control', 'no-store').json({ stats: getTodayStats(deps.db, now()) });
   });
 
   app.patch('/api/orders/:id/status', (req, res, next) => {
