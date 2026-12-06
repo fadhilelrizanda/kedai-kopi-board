@@ -9,24 +9,6 @@ const CATEGORIES = [
 
 const STATUSES = ['baru', 'diseduh', 'siap', 'diambil'];
 
-const FALLBACK_SUMMARY = [
-  '<div class="summary__stat">',
-  '  <span class="summary__label">Pesanan hari ini</span>',
-  '  <span class="summary__value">—</span>',
-  '  <span class="summary__note">tiket</span>',
-  '</div>',
-  '<div class="summary__stat">',
-  '  <span class="summary__label">Omzet hari ini</span>',
-  '  <span class="summary__value">—</span>',
-  '  <span class="summary__note">rupiah</span>',
-  '</div>',
-  '<div class="summary__stat">',
-  '  <span class="summary__label">Item terlaris</span>',
-  '  <span class="summary__value">—</span>',
-  '  <span class="summary__note">Belum ada pesanan</span>',
-  '</div>',
-].join('\n');
-
 async function getJson(url) {
   const response = await fetch(url);
   if (!response.ok) {
@@ -103,8 +85,6 @@ export async function startKasir() {
 
   if (statsResult.status === 'fulfilled') {
     summaryElement.innerHTML = summary(statsResult.value.stats);
-  } else {
-    summaryElement.innerHTML = FALLBACK_SUMMARY;
   }
 }
 
