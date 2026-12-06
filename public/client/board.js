@@ -1,4 +1,4 @@
-import { escapeHtml } from './render.js';
+import { emptyState, escapeHtml } from './render.js';
 
 export const STATUSES = ['baru', 'diseduh', 'siap', 'diambil'];
 
@@ -22,8 +22,6 @@ export const STATUS_LABEL = {
   siap: 'Siap',
   diambil: 'Diambil',
 };
-
-const EMPTY_COLUMN = 'Tidak ada tiket';
 
 export function groupOrders(orders) {
   const groups = { baru: [], diseduh: [], siap: [], diambil: [] };
@@ -88,14 +86,14 @@ export function ticketHtml(order, { error = '', pending = false } = {}) {
 export function boardColumnEmpty(status) {
   // `status` is kept in the signature so later per-column empty copy can land here.
   void status;
-  return EMPTY_COLUMN;
+  return emptyState('Tidak ada tiket', { className: 'state--empty state--inline' });
 }
 
 export function columnHtml(status, orders, meta = {}) {
   const tickets = groupOrders(orders)[status];
 
   if (tickets.length === 0) {
-    return `<p class="board__empty">${boardColumnEmpty(status)}</p>`;
+    return boardColumnEmpty(status);
   }
 
   return tickets

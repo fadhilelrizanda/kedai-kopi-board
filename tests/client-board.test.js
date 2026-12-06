@@ -226,8 +226,11 @@ test('columnHtml hanya memuat tiket status itu, urut, dan empty state', () => {
   assert.doesNotMatch(html, /data-order-id="3"/);
   assert.ok(html.indexOf('data-order-id="1"') < html.indexOf('data-order-id="2"'));
 
-  assert.equal(columnHtml('diambil', orders, {}), '<p class="board__empty">Tidak ada tiket</p>');
-  assert.equal(boardColumnEmpty('diambil'), 'Tidak ada tiket');
+  const empty = columnHtml('diambil', orders, {});
+  assert.match(empty, /Tidak ada tiket/);
+  assert.match(empty, /\bstate--inline\b/);
+  assert.match(boardColumnEmpty('diambil'), /Tidak ada tiket/);
+  assert.match(boardColumnEmpty('diambil'), /\bstate--empty\b/);
 });
 
 test('columnHtml meneruskan meta pending dan error per id', () => {
