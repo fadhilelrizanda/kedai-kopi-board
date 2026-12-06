@@ -257,14 +257,14 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
-.menu-card--out .menu-card__icon,
-.menu-card--out .menu-card__name,
-.menu-card--out .menu-card__price,
-.menu-card--out .btn--add {
+/* Item habis: hanya ikon yang diredupkan; nama dan harga tetap opasitas penuh
+   dengan ink-mute (6.27:1 di atas paper) agar terbaca kasir. */
+.menu-card--out .menu-card__icon {
   opacity: 0.6;
 }
 
-.menu-card--out .menu-card__name {
+.menu-card--out .menu-card__name,
+.menu-card--out .menu-card__price {
   color: var(--ink-mute);
 }
 

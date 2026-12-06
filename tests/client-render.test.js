@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { escapeHtml, menuCard, summary } from '../public/client/render.js';
+
+const stylesCss = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+
+function cssRules(css) {
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, declarations]) => ({
+    selector: selector.trim(),
+    declarations,
+  }));
+}
 
 const kopiSusu = {
   id: 1,
@@ -46,6 +56,23 @@ test('menuCard meng-escape nama item', () => {
 
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;script&gt;&amp;&quot;x&quot;/);
+});
+
+test('teks kartu habis tidak diredam opacity dan memakai ink-mute penuh', () => {
+  const rules = cssRules(stylesCss);
+  const outText = /\.menu-card--out[^{]*\.(menu-card__name|menu-card__price|btn--add)/;
+  const outTextRules = rules.filter((rule) => outText.test(rule.selector));
+
+  assert.ok(outTextRules.length > 0, 'ada aturan untuk teks kartu habis');
+  for (const rule of outTextRules) {
+    assert.doesNotMatch(rule.declarations, /opacity\s*:/, rule.selector);
+  }
+
+  const nameAndPrice = outTextRules
+    .filter((rule) => /\.menu-card__(name|price)/.test(rule.selector))
+    .map((rule) => rule.declarations)
+    .join(' ');
+  assert.match(nameAndPrice, /color:\s*var\(--ink-mute\)/);
 });
 
 test('summary tanpa pesanan menampilkan tanda kosong, bukan item karangan', () => {
