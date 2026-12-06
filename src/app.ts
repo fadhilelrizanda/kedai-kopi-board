@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { join, resolve } from 'node:path';
 
 import type { Db } from './db.js';
 import { listMenu } from './menu.js';
@@ -40,10 +41,11 @@ function errorType(err: unknown): string | undefined {
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
   const now = deps.now ?? (() => new Date());
+  const publicDir = resolve(process.cwd(), 'public');
   app.locals.now = now;
 
   app.use(express.json({ limit: '64kb' }));
-  app.use(express.static('public'));
+  app.use(express.static(publicDir, { index: false, extensions: false }));
 
   app.get('/api/health', (_req, res) => {
     deps.db.prepare('SELECT 1').get();
@@ -84,6 +86,14 @@ export function createApp(deps: AppDeps): express.Express {
     } catch (err) {
       next(err);
     }
+  });
+
+  app.get('/', (_req, res) => {
+    res.sendFile(join(publicDir, 'index.html'));
+  });
+
+  app.get('/barista', (_req, res) => {
+    res.sendFile(join(publicDir, 'barista.html'));
   });
 
   app.use('/api', (_req, res) => {

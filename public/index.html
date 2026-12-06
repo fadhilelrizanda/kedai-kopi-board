@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id" data-page="kasir">
+<head>
+  <meta charset="utf-8">
+  <!-- impeccable-disable overused-font -- Fraunces adalah font merek yang ditetapkan LE-PLAN/DESIGN.md -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kasir · Kedai Kopi Board</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Kedai Kopi Board</a>
+    <nav class="topbar__nav" aria-label="Halaman">
+      <a href="/" aria-current="page">Kasir</a>
+      <a href="/barista">Papan barista</a>
+    </nav>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Ringkasan hari ini">
+    <div class="summary__stat">
+      <span class="summary__label">Pesanan hari ini</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">tiket</span>
+    </div>
+    <div class="summary__stat">
+      <span class="summary__label">Omzet hari ini</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">rupiah</span>
+    </div>
+    <div class="summary__stat">
+      <span class="summary__label">Item terlaris</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">Belum ada pesanan</span>
+    </div>
+  </section>
+
+  <main class="kasir">
+    <div class="kasir__menu" id="menu-grid" aria-live="polite">
+      <p class="loading">Memuat menu…</p>
+    </div>
+    <aside class="cart" aria-label="Keranjang">
+      <h2 class="cart__title">Keranjang</h2>
+      <p class="cart__empty">Belum ada item. Pilih menu untuk mulai.</p>
+    </aside>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
