@@ -15,6 +15,23 @@ function cssRules(css) {
   }));
 }
 
+function mediaBlock(css, header) {
+  const start = css.indexOf(header);
+  assert.notEqual(start, -1, `ada ${header}`);
+
+  let depth = 0;
+  const open = css.indexOf('{', start);
+  for (let index = open; index < css.length; index += 1) {
+    if (css[index] === '{') depth += 1;
+    if (css[index] === '}') {
+      depth -= 1;
+      if (depth === 0) return css.slice(open + 1, index);
+    }
+  }
+
+  throw new Error(`blok ${header} tidak tertutup`);
+}
+
 const kopiSusu = {
   id: 1,
   name: 'Kopi Susu Gula Aren',
@@ -156,4 +173,28 @@ test('di bawah 960px keranjang menjadi panel bawah dan bilah 72px + safe-area', 
     stylesCss,
     /@media \(max-width: 959px\)[\s\S]*?\.cart-bar\s*\{[^}]*display:\s*flex/,
   );
+});
+
+test('panel keranjang tertutup di mobile tidak dapat difokus, desktop tetap terlihat', () => {
+  const mobile = cssRules(mediaBlock(stylesCss, '@media (max-width: 959px)'));
+  const mobileCart = mobile.find((rule) => rule.selector === '.cart');
+  const mobileOpen = mobile.find((rule) => rule.selector === '.cart.is-open');
+
+  assert.ok(mobileCart, 'ada aturan .cart mobile');
+  assert.match(mobileCart.declarations, /visibility:\s*hidden/);
+  assert.match(mobileCart.declarations, /transition:[^;]*visibility/);
+
+  assert.ok(mobileOpen, 'ada aturan .cart.is-open');
+  assert.match(mobileOpen.declarations, /visibility:\s*visible/);
+
+  const baseCart = cssRules(stylesCss.slice(0, stylesCss.indexOf('@media'))).find(
+    (rule) => rule.selector === '.cart',
+  );
+  assert.ok(baseCart, 'ada aturan .cart dasar');
+  assert.doesNotMatch(baseCart.declarations, /visibility:\s*hidden/);
+
+  const desktop = cssRules(mediaBlock(stylesCss, '@media (min-width: 960px)'));
+  for (const rule of desktop.filter((candidate) => candidate.selector === '.cart')) {
+    assert.doesNotMatch(rule.declarations, /visibility:\s*hidden/);
+  }
 });
