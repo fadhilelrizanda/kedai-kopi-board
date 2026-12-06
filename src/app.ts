@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from 'express';
 
 import type { Db } from './db.js';
+import { listMenu } from './menu.js';
 
 export interface AppDeps {
   db: Db;
@@ -25,6 +26,11 @@ export function createApp(deps: AppDeps): express.Express {
   app.get('/api/health', (_req, res) => {
     deps.db.prepare('SELECT 1').get();
     res.json({ ok: true });
+  });
+
+  app.get('/api/menu', (_req, res) => {
+    res.set('cache-control', 'no-store');
+    res.json({ items: listMenu(deps.db) });
   });
 
   app.use('/api', (_req, res) => {

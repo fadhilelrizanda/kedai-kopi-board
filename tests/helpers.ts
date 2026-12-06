@@ -2,6 +2,7 @@ import type { Express } from 'express';
 
 import { createApp } from '../src/app.js';
 import { openDatabase, type Db } from '../src/db.js';
+import { seedMenu } from '../src/menu.js';
 
 export interface TestServer {
   app: Express;
@@ -10,9 +11,12 @@ export interface TestServer {
   close(): Promise<void>;
 }
 
-export async function startTestServer(opts: { now?: () => Date; db?: Db } = {}): Promise<TestServer> {
+export async function startTestServer(
+  opts: { now?: () => Date; db?: Db; seedMenu?: boolean } = {},
+): Promise<TestServer> {
   const ownsDb = opts.db === undefined;
   const db = opts.db ?? openDatabase(':memory:');
+  if (opts.seedMenu !== false) seedMenu(db);
   const app = createApp({ db, now: opts.now });
 
   const server = app.listen(0, '127.0.0.1');
