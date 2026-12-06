@@ -8,6 +8,13 @@ import {
   toPayload,
   total,
 } from './client/cart.js';
+import {
+  STATUSES,
+  boardSignature,
+  columnHtml,
+  groupOrders,
+  ticketHtml,
+} from './client/board.js';
 import { cartBar, cartPanel, menuCard, sentPanel, summary } from './client/render.js';
 import { formatRupiah } from './format.js';
 import { categoryIcon } from './icons.js';
@@ -17,8 +24,6 @@ const CATEGORIES = [
   { key: 'non-kopi', label: 'Non-kopi', id: 'kategori-non-kopi' },
   { key: 'makanan', label: 'Makanan', id: 'kategori-makanan' },
 ];
-
-const STATUSES = ['baru', 'diseduh', 'siap', 'diambil'];
 
 const NETWORK_MESSAGE = 'Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.';
 
@@ -41,6 +46,7 @@ let error = null;
 let menuById = new Map();
 let panel = null;
 let bar = null;
+let boardStarted = false;
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -290,24 +296,6 @@ function handleSubmit(event) {
   void submitOrder();
 }
 
-function renderBoardCounts(orders) {
-  const counts = new Map(STATUSES.map((status) => [status, 0]));
-
-  for (const order of Array.isArray(orders) ? orders : []) {
-    if (counts.has(order.status)) {
-      counts.set(order.status, counts.get(order.status) + 1);
-    }
-  }
-
-  for (const column of document.querySelectorAll('.board__col')) {
-    const status = column.dataset.status;
-    const count = column.querySelector('.count');
-    if (status !== undefined && count !== null) {
-      count.textContent = String(counts.get(status) ?? 0);
-    }
-  }
-}
-
 export async function startKasir() {
   if (typeof document === 'undefined') return;
 
@@ -341,21 +329,175 @@ export async function startKasir() {
   }
 }
 
-export async function startBoardStub() {
-  if (typeof document === 'undefined') return;
+export async function startBoard() {
+  if (typeof document === 'undefined' || boardStarted) return;
+
+  const board = document.querySelector('#board');
+  if (board === null) return;
+  boardStarted = true;
 
   const summaryElement = document.querySelector('#summary');
-  const [statsResult, ordersResult] = await Promise.allSettled([
-    getJson('/api/stats'),
-    getJson('/api/orders'),
-  ]);
+  let orders = [];
+  const meta = new Map();
+  let lastSig = '';
+  let inflight = null;
 
-  if (statsResult.status === 'fulfilled' && summaryElement !== null) {
-    summaryElement.innerHTML = summary(statsResult.value.stats);
+  function metaObject() {
+    return Object.fromEntries(meta);
   }
 
-  if (ordersResult.status === 'fulfilled') {
-    renderBoardCounts(ordersResult.value.orders);
+  function renderBoard() {
+    const groups = groupOrders(orders);
+
+    for (const status of STATUSES) {
+      const column = board.querySelector(`[data-status="${status}"]`);
+      if (column === null) continue;
+
+      const list = column.querySelector('.board__list');
+      if (list !== null) list.innerHTML = columnHtml(status, orders, metaObject());
+
+      const count = column.querySelector('.count');
+      if (count !== null) count.textContent = String(groups[status].length);
+    }
+  }
+
+  function renderTicket(id) {
+    const order = orders.find((entry) => entry.id === id);
+    if (order === undefined) return;
+
+    const current = board.querySelector(`article[data-order-id="${id}"]`);
+    if (current === null) return;
+
+    const info = meta.get(id);
+    const holder = document.createElement('div');
+    holder.innerHTML = ticketHtml(order, {
+      error: typeof info?.error === 'string' ? info.error : '',
+      pending: info?.pending === true,
+    });
+    const next = holder.firstElementChild;
+    if (next !== null) current.replaceWith(next);
+  }
+
+  function showBoardError() {
+    if (board.querySelector('.board__error') !== null) return;
+
+    const message = document.createElement('p');
+    message.className = 'board__error';
+    message.setAttribute('role', 'alert');
+    message.textContent = 'Papan gagal diperbarui. Mencoba lagi…';
+    board.prepend(message);
+  }
+
+  async function load() {
+    const response = await fetch('/api/orders', { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`GET /api/orders gagal (${response.status}).`);
+    }
+
+    const body = await response.json();
+    if (!Array.isArray(body.orders)) {
+      throw new Error('Respons /api/orders tidak berisi daftar pesanan.');
+    }
+
+    orders = body.orders;
+    const sig = boardSignature(orders, metaObject());
+    if (sig !== lastSig) {
+      renderBoard();
+      lastSig = sig;
+    }
+    board.querySelector('.board__error')?.remove();
+  }
+
+  function refresh({ force = false } = {}) {
+    if (inflight !== null) {
+      if (!force) return inflight;
+      return inflight.catch(() => {}).then(() => refresh());
+    }
+
+    const request = load()
+      .catch(() => {
+        showBoardError();
+      })
+      .finally(() => {
+        if (inflight === request) inflight = null;
+      });
+    inflight = request;
+    return request;
+  }
+
+  async function advance(button) {
+    const id = Number(button.dataset.advance);
+    const next = button.dataset.next;
+    if (!Number.isInteger(id) || typeof next !== 'string' || next === '') return;
+    if (meta.get(id)?.pending === true) return;
+
+    meta.set(id, { pending: true });
+    renderTicket(id);
+
+    let response;
+    try {
+      response = await fetch(`/api/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+    } catch {
+      meta.set(id, { error: 'Gagal memajukan pesanan. Coba lagi.' });
+      renderTicket(id);
+      return;
+    }
+
+    if (response.status === 200) {
+      meta.delete(id);
+      await refresh({ force: true });
+      return;
+    }
+
+    if (response.status === 404) {
+      meta.set(id, { error: 'Pesanan tidak ditemukan lagi.' });
+      renderTicket(id);
+      await refresh({ force: true });
+      return;
+    }
+
+    if (response.status === 409) {
+      meta.set(id, { error: 'Pesanan sudah berubah. Papan akan disegarkan.' });
+      renderTicket(id);
+      setTimeout(() => {
+        void refresh({ force: true });
+      }, 400);
+      return;
+    }
+
+    meta.set(id, { error: 'Gagal memajukan pesanan. Coba lagi.' });
+    renderTicket(id);
+  }
+
+  function handleBoardClick(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const button = target.closest('[data-advance]');
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+    void advance(button);
+  }
+
+  board.addEventListener('click', handleBoardClick);
+  void refresh();
+
+  setInterval(() => {
+    if (document.visibilityState === 'visible') void refresh();
+  }, 5000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void refresh();
+  });
+
+  try {
+    const stats = await getJson('/api/stats');
+    if (summaryElement !== null) summaryElement.innerHTML = summary(stats.stats);
+  } catch {
+    // Ringkasan gagal dimuat; papan tetap dipakai dan polling mencoba lagi nanti.
   }
 }
 
@@ -364,7 +506,7 @@ function init() {
 
   const page = document.documentElement.dataset.page;
   if (page === 'kasir') void startKasir();
-  if (page === 'barista') void startBoardStub();
+  if (page === 'barista') void startBoard();
 }
 
 init();

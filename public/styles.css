@@ -602,6 +602,18 @@ svg {
   color: var(--stamp-vermilion);
 }
 
+.stamp--diseduh {
+  color: var(--stamp-brass);
+}
+
+.stamp--siap {
+  color: var(--stamp-green);
+}
+
+.stamp--diambil {
+  color: var(--ink-mute);
+}
+
 .cart-bar {
   display: none;
   align-items: center;
@@ -654,10 +666,15 @@ svg {
 }
 
 .board__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-3);
+  padding-block: var(--space-2);
+  background: var(--ground);
   color: var(--ink-soft);
   font-size: 0.75rem;
   font-weight: 700;
@@ -678,6 +695,116 @@ svg {
   min-height: 120px;
   padding-top: var(--space-3);
   border-top: 1px dashed var(--line);
+}
+
+.board__empty {
+  margin: 0;
+  padding: var(--space-3) 0;
+  color: var(--ink-mute);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.board__error {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  color: var(--stamp-vermilion);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ticket {
+  position: relative;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+/* impeccable-disable-next-line side-tab -- klip kuningan 3px adalah komponen Ticket di LE-PLAN/DESIGN.md, bukan hiasan samping kartu */
+.ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--stamp-brass);
+}
+
+.ticket__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ticket__num {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.ticket__who {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ticket__items {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-4);
+  font-size: 1rem;
+}
+
+.qty {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket__note {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-style: italic;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ticket__error {
+  margin: 0 0 var(--space-2);
+  color: var(--stamp-vermilion);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.btn--advance {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--rail);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn--advance:hover:not(:disabled) {
+  background: #F4ECDD;
+}
+
+.btn--advance:disabled {
+  border-style: dashed;
+  color: var(--ink-mute);
+  cursor: not-allowed;
 }
 
 .loading,
