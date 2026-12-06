@@ -32,6 +32,41 @@ function mediaBlock(css, header) {
   throw new Error(`blok ${header} tidak tertutup`);
 }
 
+function declarationsFor(selector) {
+  return cssRules(stylesCss)
+    .filter((rule) => rule.selector === selector)
+    .map((rule) => rule.declarations)
+    .join(' ');
+}
+
+function rootTokens() {
+  const root = /:root\s*\{([^}]*)\}/.exec(stylesCss);
+  assert.ok(root, 'ada blok :root');
+  const tokens = new Map();
+  for (const match of root[1].matchAll(/(--[a-z-]+)\s*:\s*([^;]+);/g)) {
+    tokens.set(match[1], match[2].trim());
+  }
+  return tokens;
+}
+
+function resolveToken(value, tokens) {
+  const reference = /^var\((--[a-z-]+)\)$/.exec(value.trim());
+  return reference === null ? value.trim() : tokens.get(reference[1]);
+}
+
+function relativeLuminance(hex) {
+  const channels = [1, 3, 5]
+    .map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
+    .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground, background) {
+  const first = relativeLuminance(foreground);
+  const second = relativeLuminance(background);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
 const kopiSusu = {
   id: 1,
   name: 'Kopi Susu Gula Aren',
@@ -205,4 +240,17 @@ test('panel keranjang tertutup di mobile tidak dapat difokus, desktop tetap terl
   for (const rule of desktop.filter((candidate) => candidate.selector === '.cart')) {
     assert.doesNotMatch(rule.declarations, /visibility:\s*hidden/);
   }
+});
+
+test('teks status papan terbaca di atas ground (kontras ≥ 4.5:1)', () => {
+  const color = /color:\s*([^;]+);/.exec(declarationsFor('.board__status'))?.[1];
+  const tokens = rootTokens();
+  const foreground = resolveToken(color ?? '', tokens);
+  const background = resolveToken(tokens.get('--ground') ?? '', tokens);
+
+  assert.match(foreground ?? '', /^#[0-9A-Fa-f]{6}$/);
+  assert.ok(
+    contrastRatio(foreground, background) >= 4.5,
+    `kontras ${contrastRatio(foreground, background).toFixed(2)}:1 di bawah 4.5:1`,
+  );
 });

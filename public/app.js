@@ -201,11 +201,11 @@ async function submitOrder() {
     customer = '';
     note = '';
     error = null;
-    await refreshStats();
     sending = false;
     panel?.classList.add('is-open');
     renderCart();
     panel?.querySelector('[data-action="new-order"]')?.focus();
+    void refreshStats();
     return;
   }
 

@@ -886,7 +886,7 @@ svg {
   max-width: 1180px;
   margin: 0 auto;
   padding: var(--space-3) var(--space-4) 0;
-  color: var(--stamp-vermilion);
+  color: var(--ink-soft);
   font-size: 0.875rem;
   line-height: 1.45;
 }
