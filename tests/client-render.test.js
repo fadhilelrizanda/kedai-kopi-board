@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { escapeHtml, menuCard, summary } from '../public/client/render.js';
+import { add, createCart } from '../public/client/cart.js';
+import { cartPanel, escapeHtml, menuCard, sentPanel, summary } from '../public/client/render.js';
 
 const stylesCss = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+const indexHtml = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
 function cssRules(css) {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, declarations]) => ({
@@ -92,4 +94,66 @@ test('summary dengan pesanan menampilkan omzet dan kuantitas terjual', () => {
 
   assert.match(html, /Rp 94\.000/);
   assert.match(html, /2 terjual/);
+});
+
+test('cartPanel dan sentPanel memakai kelas keranjang yang bergaya', () => {
+  const cart = add(createCart(), kopiSusu);
+  const panel = cartPanel(cart, {
+    customer: 'Sari',
+    note: '',
+    error: { code: 'INVALID_ITEMS', target: 'submit', message: 'Gagal.' },
+  });
+  const sent = sentPanel({
+    id: 1,
+    dailyNumber: 3,
+    customer: 'Sari',
+    note: '',
+    status: 'baru',
+    total: 24000,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    items: [{ menuId: 1, name: kopiSusu.name, price: 24000, qty: 1 }],
+  });
+  const markup = panel + sent;
+
+  for (const className of [
+    'cart__row',
+    'cart__total',
+    'cart__error',
+    'cart__submit',
+    'cart__close',
+    'stamp--baru',
+  ]) {
+    assert.match(markup, new RegExp(`\\b${className}\\b`), `markup ${className}`);
+    assert.match(stylesCss, new RegExp(`\\.${className}\\b`), `CSS ${className}`);
+  }
+});
+
+test('total keranjang memakai figure 2rem tabular', () => {
+  const totalRules = cssRules(stylesCss).filter((rule) => rule.selector === '.cart__total');
+  const declarations = totalRules.map((rule) => rule.declarations).join(' ');
+
+  assert.ok(totalRules.length > 0, 'ada aturan .cart__total');
+  assert.match(declarations, /font-size:\s*2rem/);
+  assert.match(declarations, /font-variant-numeric:\s*tabular-nums/);
+});
+
+test('halaman kasir punya wadah panel aria-live dan bilah bawah tersembunyi', () => {
+  assert.match(indexHtml, /<aside[^>]*id="cart-panel"[^>]*aria-live="polite"/);
+  assert.match(
+    indexHtml,
+    /<button[^>]*id="cart-bar"[^>]*data-action="toggle-cart"[^>]*hidden/,
+  );
+});
+
+test('di bawah 960px keranjang menjadi panel bawah dan bilah 72px + safe-area', () => {
+  assert.match(stylesCss, /@media \(max-width: 959px\)[\s\S]*?\.cart\s*\{[^}]*position:\s*fixed/);
+  assert.match(stylesCss, /\.cart\.is-open\s*\{[^}]*transform:\s*none/);
+  assert.match(
+    stylesCss,
+    /\.cart-bar\s*\{[^}]*min-height:\s*calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\)/,
+  );
+  assert.match(
+    stylesCss,
+    /@media \(max-width: 959px\)[\s\S]*?\.cart-bar\s*\{[^}]*display:\s*flex/,
+  );
 });

@@ -38,10 +38,8 @@
     <div class="kasir__menu" id="menu-grid" aria-live="polite">
       <p class="loading">Memuat menu…</p>
     </div>
-    <aside class="cart" aria-label="Keranjang">
-      <h2 class="cart__title">Keranjang</h2>
-      <p class="cart__empty">Belum ada item. Pilih menu untuk mulai.</p>
-    </aside>
+    <aside class="cart" id="cart-panel" aria-label="Keranjang" aria-live="polite"></aside>
+    <button class="cart-bar" id="cart-bar" type="button" data-action="toggle-cart" hidden></button>
   </main>
 
   <script type="module" src="/app.js"></script>
