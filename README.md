@@ -9,7 +9,27 @@ npm install
 npm start
 ```
 
-Server berjalan di `http://localhost:3000`. Kasir dan papan barista disajikan dari alamat yang sama; pada plan ini baru `GET /api/health` yang tersedia, rute halaman menyusul.
+Server berjalan di `http://localhost:3000`. Kasir dan papan barista disajikan dari alamat yang sama; rute halaman menyusul.
+
+## API
+
+`GET /api/menu` mengembalikan daftar item menu berurutan menurut kategori (`kopi`, `non-kopi`, `makanan`) lalu `sort_order`. Database kosong diisi 12 item seed sekali saat server start; `Es Kopi Pandan` dan `Croissant Butter` sengaja berstatus habis. Respons memakai `cache-control: no-store`.
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Kopi Susu Gula Aren",
+      "category": "kopi",
+      "price": 24000,
+      "available": true
+    }
+  ]
+}
+```
+
+`GET /api/health` mengembalikan `{ "ok": true }`.
 
 | Variabel        | Default         | Keterangan                             |
 | --------------- | --------------- | -------------------------------------- |
