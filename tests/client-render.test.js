@@ -102,6 +102,14 @@ test('summary tanpa pesanan menampilkan tanda kosong, bukan item karangan', () =
   assert.match(html, /—/);
 });
 
+test('summary menerima stats yang tidak ada tanpa menulis undefined', () => {
+  const html = summary(undefined);
+
+  assert.match(html, /Belum ada pesanan/);
+  assert.match(html, /—/);
+  assert.doesNotMatch(html, /undefined|NaN/);
+});
+
 test('summary dengan pesanan menampilkan omzet dan kuantitas terjual', () => {
   const html = summary({
     orderCount: 2,

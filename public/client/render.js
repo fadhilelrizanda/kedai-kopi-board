@@ -35,20 +35,55 @@ export function menuCard(item) {
     .join('\n');
 }
 
+export function loadingState(message) {
+  return `<p class="state state--loading" role="status">${escapeHtml(message)}</p>`;
+}
+
+export function emptyState(message, { icon = null, className = 'state--empty' } = {}) {
+  const iconMarkup =
+    icon === null ? null : `  <span class="state__icon" aria-hidden="true">${icon}</span>`;
+
+  return [
+    `<div class="state ${escapeHtml(className)}">`,
+    iconMarkup,
+    `  <p class="state__text">${escapeHtml(message)}</p>`,
+    '</div>',
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
+}
+
+export function errorState(message, { actionLabel = null, actionName = null } = {}) {
+  const action =
+    actionLabel === null || actionName === null
+      ? null
+      : `  <button class="btn state__action" type="button" data-action="${escapeHtml(actionName)}">${escapeHtml(actionLabel)}</button>`;
+
+  return [
+    '<div class="state state--error" role="alert">',
+    `  <p class="state__text">${escapeHtml(message)}</p>`,
+    action,
+    '</div>',
+  ]
+    .filter((line) => line !== null)
+    .join('\n');
+}
+
 export function summary(stats) {
-  const top = stats.topItem;
+  const value = stats ?? {};
+  const top = value.topItem ?? null;
   const topValue = top === null ? '—' : escapeHtml(top.name);
   const topNote = top === null ? 'Belum ada pesanan' : `${formatNumber(top.qty)} terjual`;
 
   return [
     '<div class="summary__stat">',
     '  <span class="summary__label">Pesanan hari ini</span>',
-    `  <span class="summary__value">${formatNumber(stats.orderCount)}</span>`,
+    `  <span class="summary__value">${formatNumber(value.orderCount ?? 0)}</span>`,
     '  <span class="summary__note">tiket</span>',
     '</div>',
     '<div class="summary__stat">',
     '  <span class="summary__label">Omzet hari ini</span>',
-    `  <span class="summary__value">${formatRupiah(stats.revenue)}</span>`,
+    `  <span class="summary__value">${formatRupiah(value.revenue ?? 0)}</span>`,
     '  <span class="summary__note">rupiah</span>',
     '</div>',
     '<div class="summary__stat">',

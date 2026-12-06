@@ -14,9 +14,22 @@ export interface Stats {
   topItem: { name: string; qty: number } | null;
 }
 
+export interface EmptyStateOptions {
+  icon?: string | null;
+  className?: string;
+}
+
+export interface ErrorStateOptions {
+  actionLabel?: string | null;
+  actionName?: string | null;
+}
+
 export function escapeHtml(value: unknown): string;
 export function menuCard(item: MenuItem): string;
-export function summary(stats: Stats): string;
+export function loadingState(message: string): string;
+export function emptyState(message: string, options?: EmptyStateOptions): string;
+export function errorState(message: string, options?: ErrorStateOptions): string;
+export function summary(stats?: Stats | null): string;
 
 export type CartErrorTarget = 'customer' | 'items' | 'note' | 'submit';
 
