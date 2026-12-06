@@ -1,9 +1,8 @@
 node_modules/
 data/
-dist/
+public/fonts/*.woff2
 .le/
 LE-PLAN/*/reports/
-.taste-skill/chrome*
+.taste-skill/
 .impeccable/*
 !.impeccable/design.json
-public/fonts/*.woff2

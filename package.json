@@ -2,6 +2,8 @@
   "name": "kedai-kopi-board",
   "version": "1.0.0",
   "private": true,
+  "description": "Kasir dan papan barista untuk kedai kopi kecil.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
