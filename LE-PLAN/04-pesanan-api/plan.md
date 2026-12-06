@@ -2,7 +2,7 @@
 id: 4
 title: 'Pesanan: POST /api/orders, GET /api/orders, PATCH status'
 kind: backend
-status: todo
+status: blocked
 depends: [2, 3]
 verify:
   - npm test
@@ -30,3 +30,7 @@ Kasir bisa mengirim pesanan dan barista bisa membacanya serta memajukan statusny
 8. [ ] `npm test` lulus dengan tes yang mencakup setiap kode error di kriteria 3, 5, dan 6.
 
 ## Log
+- base: 7b55529f783e21e48f844639295e0556dc58e4b0
+- build: failed -> LE-PLAN/04-pesanan-api/reports/02-builder-r0.md
+- skills missing: [skills] blok "Skill dipakai:" tidak ada
+- blocked: error (runner_exit)
