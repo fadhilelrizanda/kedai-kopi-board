@@ -50,7 +50,7 @@ test('POST pesanan sah menjawab 201 dengan total dari server', async () => {
     assert.equal(body.order.customer, 'Rani');
     assert.equal(body.order.note, 'Tanpa gula');
     assert.equal(body.order.status, 'baru');
-    assert.equal(body.order.total, 2 * 24000 + 20000);
+    assert.equal(body.order.total, 68000);
     assert.equal(body.order.createdAt, NOW.toISOString());
     assert.deepEqual(body.order.items, [
       { menuId: 1, name: 'Kopi Susu Gula Aren', price: 24000, qty: 2 },

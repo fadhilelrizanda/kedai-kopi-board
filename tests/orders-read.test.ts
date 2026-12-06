@@ -16,13 +16,14 @@ interface OrderBody {
   total: number;
 }
 
-async function postOrder(base: string, customer: string): Promise<void> {
+async function postOrder(base: string, customer: string): Promise<number> {
   const response = await fetch(`${base}/api/orders`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ customer, items: [{ menuId: 1, qty: 1 }] }),
   });
   assert.equal(response.status, 201);
+  return ((await response.json()) as { order: { id: number } }).order.id;
 }
 
 test('GET /api/orders mengembalikan pesanan hari ini urut nomor', async () => {
@@ -42,6 +43,28 @@ test('GET /api/orders mengembalikan pesanan hari ini urut nomor', async () => {
         [1, 'Rani', 'baru'],
         [2, 'Budi', 'baru'],
       ],
+    );
+  } finally {
+    await server.close();
+  }
+});
+
+test('GET memuat pesanan dengan status yang sudah maju', async () => {
+  const server = await startTestServer({ now: () => NOW });
+  try {
+    const id = await postOrder(server.base, 'Rani');
+    const patched = await fetch(`${server.base}/api/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: 'diseduh' }),
+    });
+    assert.equal(patched.status, 200);
+
+    const response = await fetch(`${server.base}/api/orders`);
+    const body = (await response.json()) as { orders: OrderBody[] };
+    assert.deepEqual(
+      body.orders.map((order) => order.status),
+      ['diseduh'],
     );
   } finally {
     await server.close();

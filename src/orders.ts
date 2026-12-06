@@ -167,7 +167,7 @@ export function createOrder(db: Db, now: Date, input: NewOrderInput): OrderView 
   const date = jakartaDate(now);
   const created = now.toISOString();
 
-  const create = db.transaction((): number => {
+  const insert = db.transaction((): number => {
     const merged = new Map<number, number>();
     for (const item of input.items) {
       merged.set(item.menuId, (merged.get(item.menuId) ?? 0) + item.qty);
@@ -205,7 +205,7 @@ export function createOrder(db: Db, now: Date, input: NewOrderInput): OrderView 
     return orderId;
   });
 
-  const orderId = create.immediate();
+  const orderId = insert.immediate();
   const order = getOrder(db, orderId);
   if (order === null) {
     throw new Error(`Pesanan ${orderId} gagal dibaca setelah disisipkan.`);

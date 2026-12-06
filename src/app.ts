@@ -89,7 +89,9 @@ export function createApp(deps: AppDeps): express.Express {
 
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof OrderError) {
-      res.status(orderErrorStatus(err.code)).json({ error: { code: err.code, message: err.message } });
+      res
+        .status(orderErrorStatus(err.code))
+        .json({ error: { code: err.code, message: err.message } });
       return;
     }
 

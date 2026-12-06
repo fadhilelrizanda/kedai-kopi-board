@@ -29,6 +29,60 @@ Server berjalan di `http://localhost:3000`. Kasir dan papan barista disajikan da
 }
 ```
 
+`POST /api/orders` membuat pesanan. Server memvalidasi body, menolak item yang tidak ada atau sedang habis, menghitung `total` dari harga menu di database (bukan dari klien), memberi `dailyNumber` harian menurut tanggal `Asia/Jakarta`, dan menyimpan pesanan beserta itemnya dalam satu transaksi. `note` opsional.
+
+```json
+{
+  "customer": "Rani",
+  "items": [
+    { "menuId": 1, "qty": 2 },
+    { "menuId": 2, "qty": 1 }
+  ],
+  "note": "Tanpa gula"
+}
+```
+
+Respons `201`:
+
+```json
+{
+  "order": {
+    "id": 1,
+    "dailyNumber": 1,
+    "customer": "Rani",
+    "note": "Tanpa gula",
+    "status": "baru",
+    "total": 68000,
+    "createdAt": "2026-12-06T03:00:00.000Z",
+    "items": [
+      { "menuId": 1, "name": "Kopi Susu Gula Aren", "price": 24000, "qty": 2 },
+      { "menuId": 2, "name": "Americano", "price": 20000, "qty": 1 }
+    ]
+  }
+}
+```
+
+`GET /api/orders` mengembalikan `{ "orders": [ ... ] }` berisi pesanan hari ini (`Asia/Jakarta`) dengan semua status, urut `dailyNumber` naik. Respons memakai `cache-control: no-store`; hari tanpa pesanan mengembalikan `{ "orders": [] }`.
+
+`PATCH /api/orders/:id/status` memajukan status tepat satu langkah: `baru → diseduh → siap → diambil`. Body berisi status tujuan:
+
+```json
+{ "status": "diseduh" }
+```
+
+Respons `200` berisi `{ "order": { ... } }` dengan status baru. Melompati langkah, mundur, status yang sama, atau mengubah pesanan yang sudah `diambil` menjawab `409 INVALID_TRANSITION`; id yang tidak ada menjawab `404 ORDER_NOT_FOUND`.
+
+Semua error memakai bentuk yang sama, dengan pesan berbahasa Indonesia:
+
+```json
+{
+  "error": {
+    "code": "ITEM_UNAVAILABLE",
+    "message": "Es Kopi Pandan sedang habis, hapus dari pesanan atau pilih item lain."
+  }
+}
+```
+
 `GET /api/health` mengembalikan `{ "ok": true }`.
 
 | Variabel        | Default         | Keterangan                             |
