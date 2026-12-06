@@ -9,7 +9,7 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts tests/*.test.js",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-fonts.mjs"
   },
