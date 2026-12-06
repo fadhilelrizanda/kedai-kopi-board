@@ -27,3 +27,37 @@ test('rute api tak dikenal menjawab 404 JSON', async () => {
     await server.close();
   }
 });
+
+test('body JSON rusak menjawab 400 BAD_REQUEST', async () => {
+  const server = await startTestServer();
+  try {
+    const response = await fetch(`${server.base}/api/health`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{',
+    });
+
+    assert.equal(response.status, 400);
+    const body = (await response.json()) as { error?: { code?: string } };
+    assert.equal(body.error?.code, 'BAD_REQUEST');
+  } finally {
+    await server.close();
+  }
+});
+
+test('body melebihi batas menjawab 413 PAYLOAD_TOO_LARGE', async () => {
+  const server = await startTestServer();
+  try {
+    const response = await fetch(`${server.base}/api/health`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: 'x'.repeat(70 * 1024) }),
+    });
+
+    assert.equal(response.status, 413);
+    const body = (await response.json()) as { error?: { code?: string } };
+    assert.equal(body.error?.code, 'PAYLOAD_TOO_LARGE');
+  } finally {
+    await server.close();
+  }
+});

@@ -7,6 +7,14 @@ export interface AppDeps {
   now?: () => Date;
 }
 
+function clientErrorStatus(err: unknown): number | undefined {
+  if (typeof err !== 'object' || err === null) return undefined;
+  const { status, statusCode } = err as { status?: unknown; statusCode?: unknown };
+  const candidate = typeof status === 'number' ? status : statusCode;
+  if (typeof candidate !== 'number' || !Number.isInteger(candidate)) return undefined;
+  return candidate >= 400 && candidate < 500 ? candidate : undefined;
+}
+
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.locals.now = deps.now ?? (() => new Date());
@@ -26,6 +34,17 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    const status = clientErrorStatus(err);
+    if (status !== undefined) {
+      const clientError =
+        status === 413
+          ? { code: 'PAYLOAD_TOO_LARGE', message: 'Body permintaan terlalu besar.' }
+          : { code: 'BAD_REQUEST', message: 'Permintaan tidak valid.' };
+      console.warn(`Permintaan klien ditolak (${status} ${clientError.code}).`);
+      res.status(status).json({ error: clientError });
+      return;
+    }
+
     console.error(err);
     res.status(500).json({
       error: { code: 'INTERNAL', message: 'Terjadi kesalahan di server.' },
