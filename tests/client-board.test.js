@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import {
   ACTION_LABEL,
@@ -45,6 +49,62 @@ function declarationsFor(selector) {
     .filter((rule) => rule.selector === selector)
     .map((rule) => rule.declarations)
     .join(' ');
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function connectCdp(webSocketUrl) {
+  const socket = new WebSocket(webSocketUrl);
+  const pending = new Map();
+  const waiters = new Map();
+  let nextId = 0;
+
+  const opened = new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    if (typeof message.id === 'number') {
+      const settle = pending.get(message.id);
+      pending.delete(message.id);
+      settle?.(message);
+      return;
+    }
+    const waiter = waiters.get(message.method);
+    if (waiter !== undefined) {
+      waiters.delete(message.method);
+      waiter(message.params);
+    }
+  });
+
+  return {
+    async send(method, params = {}) {
+      await opened;
+      const id = ++nextId;
+      return new Promise((resolve, reject) => {
+        pending.set(id, (message) => {
+          if (message.error === undefined) resolve(message.result);
+          else reject(new Error(`${method}: ${JSON.stringify(message.error)}`));
+        });
+        socket.send(JSON.stringify({ id, method, params }));
+      });
+    },
+    async waitFor(method) {
+      await opened;
+      return new Promise((resolve) => {
+        waiters.set(method, resolve);
+      });
+    },
+    close() {
+      socket.close();
+    },
+  };
 }
 
 test('groupOrders memisahkan semua status dan mengurutkan nomor harian menaik', () => {
@@ -224,7 +284,9 @@ test('CSS tiket memakai paper, klip kuningan, nomor tabular, dan catatan ink-sof
   assert.match(ticket, /border-radius:\s*var\(--radius-md\)/);
   assert.match(clip, /background:\s*var\(--stamp-brass\)/);
   assert.match(clip, /height:\s*3px/);
-  assert.match(number, /font-size:\s*1\.25rem/);
+  assert.match(number, /color:\s*var\(--stamp-brass\)/);
+  assert.match(number, /font-size:\s*2rem/);
+  assert.match(number, /font-weight:\s*500/);
   assert.match(number, /font-variant-numeric:\s*tabular-nums/);
   assert.match(note, /color:\s*var\(--ink-soft\)/);
 });
@@ -249,4 +311,118 @@ test('CSS papan: kolom kosong terlihat, header lengket, dan geser snap 390px', (
     /@media \(max-width: 700px\)[\s\S]*?\.board__col\s*\{[^}]*scroll-snap-align:\s*start/,
   );
   assert.match(declarationsFor('.board__col'), /min-width:\s*0/);
+});
+
+test('di 390px header kolom menempel di puncak viewport saat halaman digulir', async () => {
+  const executable =
+    process.env.CHROME_PATH ??
+    process.env.LE_HEADLESS_SHELL ??
+    process.env.PUPPETEER_EXECUTABLE_PATH;
+  assert.ok(executable, 'CHROME_PATH/LE_HEADLESS_SHELL dibutuhkan untuk tes layout papan');
+
+  const directory = mkdtempSync(path.join(tmpdir(), 'client-board-layout-'));
+  const profile = path.join(directory, 'profile');
+  const fixture = path.join(directory, 'barista.html');
+  const cssHref = new URL('../public/styles.css', import.meta.url).href;
+  const markup = readFileSync(new URL('../public/barista.html', import.meta.url), 'utf8').replace(
+    'href="/styles.css"',
+    `href="${cssHref}"`,
+  );
+  writeFileSync(fixture, markup);
+
+  const browser = spawn(
+    executable,
+    [
+      '--remote-debugging-port=0',
+      `--user-data-dir=${profile}`,
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--no-first-run',
+      '--no-default-browser-check',
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  );
+  let browserErrors = '';
+  browser.stderr.on('data', (chunk) => {
+    browserErrors += chunk;
+  });
+
+  let cdp = null;
+  try {
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    const deadline = Date.now() + 15000;
+    let port = 0;
+    while (port === 0 && Date.now() < deadline) {
+      await delay(50);
+      try {
+        port = Number(readFileSync(portFile, 'utf8').split('\n')[0]);
+      } catch {
+        port = 0;
+      }
+    }
+    assert.ok(port > 0, `Chrome tidak membuka DevTools: ${browserErrors.slice(-300)}`);
+
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    const target = targets.find((entry) => entry.type === 'page');
+    assert.ok(target?.webSocketDebuggerUrl, 'Chrome tidak memberi target halaman');
+
+    cdp = connectCdp(target.webSocketDebuggerUrl);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 600,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    const loaded = cdp.waitFor('Page.loadEventFired');
+    await cdp.send('Page.navigate', { url: pathToFileURL(fixture).href });
+    await loaded;
+
+    const evaluate = async (expression) => {
+      const result = await cdp.send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      if (result.exceptionDetails !== undefined) {
+        throw new Error(JSON.stringify(result.exceptionDetails));
+      }
+      return result.result.value;
+    };
+
+    const stuck = await evaluate(`(async () => {
+      const tickets = Array.from({ length: 20 }, (_, index) =>
+        '<article class="ticket" data-order-id="' + (index + 1) + '" data-status="baru">' +
+        '<div class="ticket__top"><span class="ticket__num">#' + (index + 1) + '</span></div>' +
+        '<p class="ticket__who">Pesanan ' + (index + 1) + '</p>' +
+        '<ul class="ticket__items"><li>Kopi Susu Gula Aren</li></ul>' +
+        '<button class="btn btn--advance" type="button">Mulai seduh</button></article>'
+      ).join('');
+      for (const list of document.querySelectorAll('.board__list')) list.innerHTML = tickets;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.scrollTo(0, 448);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const board = document.querySelector('.board');
+      const head = document.querySelector('.board__head');
+      return {
+        scrollY: window.scrollY,
+        top: head.getBoundingClientRect().top,
+        overflowY: getComputedStyle(board).overflowY,
+      };
+    })()`);
+
+    assert.ok(stuck.scrollY > 0, 'halaman tidak dapat digulir pada fixture');
+    assert.ok(
+      Math.abs(stuck.top) <= 1,
+      `header kolom tidak menempel di puncak saat digulir: top ${stuck.top}`,
+    );
+    assert.equal(stuck.overflowY, 'clip');
+  } finally {
+    cdp?.close();
+    browser.kill('SIGKILL');
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

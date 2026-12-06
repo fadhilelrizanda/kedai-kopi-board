@@ -741,11 +741,12 @@ svg {
 }
 
 .ticket__num {
+  color: var(--stamp-brass);
   font-family: var(--font-body);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 2rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .ticket__who {
@@ -890,6 +891,7 @@ svg {
     display: flex;
     gap: var(--space-4);
     overflow-x: auto;
+    overflow-y: clip;
     padding: var(--space-4) var(--space-4) var(--space-5);
     scroll-snap-type: x mandatory;
   }
