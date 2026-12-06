@@ -2,6 +2,14 @@ import express, { type ErrorRequestHandler } from 'express';
 
 import type { Db } from './db.js';
 import { listMenu } from './menu.js';
+import {
+  OrderError,
+  advanceStatus,
+  createOrder,
+  listTodayOrders,
+  type OrderErrorCode,
+} from './orders.js';
+import { validateNewOrder } from './validation.js';
 
 export interface AppDeps {
   db: Db;
@@ -16,9 +24,22 @@ function clientErrorStatus(err: unknown): number | undefined {
   return candidate >= 400 && candidate < 500 ? candidate : undefined;
 }
 
+function orderErrorStatus(code: OrderErrorCode): number {
+  if (code === 'ORDER_NOT_FOUND') return 404;
+  if (code === 'INVALID_TRANSITION') return 409;
+  return 400;
+}
+
+function errorType(err: unknown): string | undefined {
+  if (typeof err !== 'object' || err === null) return undefined;
+  const { type } = err as { type?: unknown };
+  return typeof type === 'string' ? type : undefined;
+}
+
 export function createApp(deps: AppDeps): express.Express {
   const app = express();
-  app.locals.now = deps.now ?? (() => new Date());
+  const now = deps.now ?? (() => new Date());
+  app.locals.now = now;
 
   app.use(express.json({ limit: '64kb' }));
   app.use(express.static('public'));
@@ -33,6 +54,33 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ items: listMenu(deps.db) });
   });
 
+  app.post('/api/orders', (req, res, next) => {
+    try {
+      const input = validateNewOrder(req.body);
+      const order = createOrder(deps.db, now(), input);
+      res.status(201).json({ order });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/orders', (_req, res) => {
+    res.set('cache-control', 'no-store').json({ orders: listTodayOrders(deps.db, now()) });
+  });
+
+  app.patch('/api/orders/:id/status', (req, res, next) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        throw new OrderError('INVALID_ID', 'id pesanan harus bilangan bulat positif.');
+      }
+      const order = advanceStatus(deps.db, id, req.body?.status, now());
+      res.json({ order });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.use('/api', (_req, res) => {
     res.status(404).json({
       error: { code: 'NOT_FOUND', message: 'Endpoint API tidak ditemukan.' },
@@ -40,6 +88,25 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err instanceof OrderError) {
+      res.status(orderErrorStatus(err.code)).json({ error: { code: err.code, message: err.message } });
+      return;
+    }
+
+    const type = errorType(err);
+    if (type === 'entity.parse.failed') {
+      res.status(400).json({
+        error: { code: 'INVALID_JSON', message: 'Body bukan JSON yang valid.' },
+      });
+      return;
+    }
+    if (type === 'entity.too.large') {
+      res.status(413).json({
+        error: { code: 'PAYLOAD_TOO_LARGE', message: 'Body terlalu besar.' },
+      });
+      return;
+    }
+
     const status = clientErrorStatus(err);
     if (status !== undefined) {
       const clientError =

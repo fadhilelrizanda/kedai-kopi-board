@@ -28,7 +28,7 @@ test('rute api tak dikenal menjawab 404 JSON', async () => {
   }
 });
 
-test('body JSON rusak menjawab 400 BAD_REQUEST', async () => {
+test('body JSON rusak menjawab 400 INVALID_JSON', async () => {
   const server = await startTestServer();
   try {
     const response = await fetch(`${server.base}/api/health`, {
@@ -39,7 +39,7 @@ test('body JSON rusak menjawab 400 BAD_REQUEST', async () => {
 
     assert.equal(response.status, 400);
     const body = (await response.json()) as { error?: { code?: string } };
-    assert.equal(body.error?.code, 'BAD_REQUEST');
+    assert.equal(body.error?.code, 'INVALID_JSON');
   } finally {
     await server.close();
   }
