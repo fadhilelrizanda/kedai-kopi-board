@@ -64,6 +64,18 @@ Respons `201`:
 
 `GET /api/orders` mengembalikan `{ "orders": [ ... ] }` berisi pesanan hari ini (`Asia/Jakarta`) dengan semua status, urut `dailyNumber` naik. Respons memakai `cache-control: no-store`; hari tanpa pesanan mengembalikan `{ "orders": [] }`.
 
+`GET /api/stats` mengembalikan ringkasan hari ini: jumlah pesanan, omzet, dan item terlaris. Semua pesanan hari ini (`Asia/Jakarta`) dihitung, termasuk yang sudah diambil; omzet adalah jumlah `total` pesanan saat dibuat, bukan hitungan ulang dari harga menu sekarang. Item terlaris memakai total `qty` terbesar dan seri dipecah menurut abjad nama. Respons memakai `cache-control: no-store`; hari tanpa pesanan mengembalikan angka nol dan `topItem: null`.
+
+```json
+{
+  "stats": {
+    "orderCount": 2,
+    "revenue": 94000,
+    "topItem": { "name": "Kopi Susu Gula Aren", "qty": 2 }
+  }
+}
+```
+
 `PATCH /api/orders/:id/status` memajukan status tepat satu langkah: `baru → diseduh → siap → diambil`. Body berisi status tujuan:
 
 ```json
