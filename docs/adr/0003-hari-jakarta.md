@@ -1,0 +1,3 @@
+# Batas hari dan nomor harian memakai Asia/Jakarta
+
+"Hari ini" untuk omzet, jumlah pesanan, dan nomor harian dihitung pada tanggal kalender `Asia/Jakarta`, bukan zona waktu mesin server. Kedai buka menurut WIB; mesin yang berjalan di UTC akan memindahkan penjualan pagi ke hari sebelumnya dan me-reset nomor harian pada tengah malam yang salah. Tanggal dihitung dengan `Intl.DateTimeFormat` ber-`timeZone: 'Asia/Jakarta'` dan jam disuntikkan ke aplikasi saat tes. Setiap pesanan menyimpan `order_date` (YYYY-MM-DD Jakarta) dan `daily_number`, dengan batasan unik pada pasangannya; nomor berikutnya dihitung di dalam transaksi yang sama dengan penyisipan agar dua pesanan bersamaan tidak mendapat nomor yang sama.

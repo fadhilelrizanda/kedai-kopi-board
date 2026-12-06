@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id" data-page="barista">
+<head>
+  <meta charset="utf-8">
+  <!-- impeccable-disable overused-font -- Fraunces adalah font merek yang ditetapkan LE-PLAN/DESIGN.md -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Papan barista · Kedai Kopi Board</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Kedai Kopi Board</a>
+    <nav class="topbar__nav" aria-label="Halaman">
+      <a href="/">Kasir</a>
+      <a href="/barista" aria-current="page">Papan barista</a>
+    </nav>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Ringkasan hari ini">
+    <div class="summary__stat">
+      <span class="summary__label">Pesanan hari ini</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">tiket</span>
+    </div>
+    <div class="summary__stat">
+      <span class="summary__label">Omzet hari ini</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">rupiah</span>
+    </div>
+    <div class="summary__stat">
+      <span class="summary__label">Item terlaris</span>
+      <span class="summary__value">—</span>
+      <span class="summary__note">Belum ada pesanan</span>
+    </div>
+  </section>
+
+  <p class="board__status" id="board-status" aria-live="polite"></p>
+
+  <main class="board" id="board">
+    <section class="board__col" data-status="baru" aria-labelledby="status-baru">
+      <h2 class="board__head" id="status-baru">Baru <span class="count">0</span></h2>
+      <div class="board__list"></div>
+    </section>
+    <section class="board__col" data-status="diseduh" aria-labelledby="status-diseduh">
+      <h2 class="board__head" id="status-diseduh">Diseduh <span class="count">0</span></h2>
+      <div class="board__list"></div>
+    </section>
+    <section class="board__col" data-status="siap" aria-labelledby="status-siap">
+      <h2 class="board__head" id="status-siap">Siap <span class="count">0</span></h2>
+      <div class="board__list"></div>
+    </section>
+    <section class="board__col" data-status="diambil" aria-labelledby="status-diambil">
+      <h2 class="board__head" id="status-diambil">Diambil <span class="count">0</span></h2>
+      <div class="board__list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

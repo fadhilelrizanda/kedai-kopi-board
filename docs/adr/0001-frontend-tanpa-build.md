@@ -1,0 +1,3 @@
+# Frontend tanpa build step
+
+Aplikasi disajikan sebagai HTML, CSS, dan ES module biasa dari `public/`, di-serve oleh server Express yang sama; tidak ada Vite, bundler, atau langkah build. Alternatif Vite + React ditolak karena syarat "satu perintah" (`npm install` lalu `npm start`) dan umpan balik dua halaman kecil lebih baik tanpa rantai build, sekaligus menghindari artefak `dist/` yang harus tetap sinkron dengan server. Konsekuensinya tidak ada komponen ber-JSX; logika keranjang yang perlu diuji ditaruh di modul ES murni (`public/cart.js`) dengan deklarasi tipe `.d.ts` agar `tsc` dan `node:test` tetap memeriksanya.
