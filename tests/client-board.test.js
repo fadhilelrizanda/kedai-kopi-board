@@ -285,15 +285,13 @@ test('boardSignature berubah saat pending atau error tiket berubah', () => {
 
 test('CSS tiket memakai paper, klip kuningan, nomor tabular, dan catatan ink-soft', () => {
   const ticket = declarationsFor('.ticket');
-  const clip = declarationsFor('.ticket::before');
   const number = declarationsFor('.ticket__num');
   const note = declarationsFor('.ticket__note');
 
   assert.match(ticket, /background:\s*var\(--paper\)/);
   assert.match(ticket, /border:\s*1px solid var\(--border\)/);
   assert.match(ticket, /border-radius:\s*var\(--radius-md\)/);
-  assert.match(clip, /background:\s*var\(--stamp-brass\)/);
-  assert.match(clip, /height:\s*3px/);
+  assert.match(ticket, /box-shadow:\s*inset 0 3px 0 var\(--stamp-brass\)/);
   assert.match(number, /color:\s*var\(--stamp-brass\)/);
   assert.match(number, /font-size:\s*2rem/);
   assert.match(number, /font-weight:\s*500/);
