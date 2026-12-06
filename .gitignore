@@ -6,3 +6,4 @@ LE-PLAN/*/reports/
 .taste-skill/chrome*
 .impeccable/*
 !.impeccable/design.json
+public/fonts/*.woff2
