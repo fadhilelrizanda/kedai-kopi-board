@@ -1,0 +1,32 @@
+---
+id: 4
+title: 'Pesanan: POST /api/orders, GET /api/orders, PATCH status'
+kind: backend
+status: todo
+depends: [2, 3]
+verify:
+  - npm test
+  - npm run typecheck
+---
+
+## Goal
+
+Kasir bisa mengirim pesanan dan barista bisa membacanya serta memajukan statusnya lewat API. `POST /api/orders` memvalidasi nama, item, dan jumlah, menolak item habis dan item yang tidak ada dengan pesan Indonesia yang jelas, menghitung total di server dari harga menu, memberi nomor harian, dan menyimpan semuanya atomik. `GET /api/orders` mengembalikan pesanan hari ini (WIB). `PATCH /api/orders/:id/status` hanya menerima tepat satu langkah maju.
+
+## Scope
+
+- In: `src/orders.ts` (tipe, `createOrder`, `listTodayOrders`, `advanceStatus`, `OrderError`), `src/validation.ts` (validasi body pesanan), tiga rute di `src/app.ts`, `tests/orders-create.test.ts`, `tests/orders-read.test.ts`, `tests/orders-status.test.ts`, `tests/orders-validation.test.ts`.
+- Out: ringkasan `/api/stats` (plan 05), frontend, pembatalan pesanan, ubah item setelah terkirim, pembayaran.
+
+## Acceptance criteria
+
+1. [ ] `POST /api/orders` dengan `{ customer, items: [{ menuId, qty }], note? }` yang sah menjawab `201` dan `{ order: { id, dailyNumber, customer, note, status: 'baru', total, createdAt, items: [{ menuId, name, price, qty }] } }`; total = jumlah `harga × qty` dari database, bukan dari klien.
+2. [ ] Pesanan pertama hari itu mendapat `dailyNumber: 1`, berikutnya `2`, `3`; dua pesanan berbeda tidak pernah berbagi nomor pada tanggal yang sama.
+3. [ ] Validasi menolak dengan `400` dan `{ error: { code, message } }` berbahasa Indonesia yang menyebut masalah dan perbaikannya untuk: `customer` kosong/lebih dari 60 karakter, `items` kosong, item bukan array, `menuId` bukan bilangan bulat, `qty` bukan bilangan bulat 1–20, `menuId` tidak ada (`MENU_NOT_FOUND`), item habis (`ITEM_UNAVAILABLE`, pesan memuat nama item dan "habis"), `note` lebih dari 200 karakter. Body bukan JSON mendapat `400` `INVALID_JSON`.
+4. [ ] `GET /api/orders` menjawab `200` `{ orders: Order[] }` berisi pesanan hari ini (Asia/Jakarta) semua status, urut `daily_number` naik; pesanan kemarin tidak muncul; `cache-control: no-store`.
+5. [ ] `PATCH /api/orders/:id/status` dengan `{ status }` maju satu langkah (`baru→diseduh→siap→diambil`) menjawab `200` dengan pesanan baru; melompati langkah, mundur, sama dengan status sekarang, atau `diambil→apa pun` menjawab `409` `INVALID_TRANSITION`; id tidak ada menjawab `404` `ORDER_NOT_FOUND`; `status` bukan salah satu nilai menjawab `400` `INVALID_STATUS`.
+6. [ ] Semua error respons berbentuk `{ error: { code: string, message: string } }` dengan `message` berbahasa Indonesia, tanpa stack trace; `id` non-numerik pada PATCH menjawab `400` `INVALID_ID`.
+7. [ ] Alokasi nomor, penyisipan pesanan, dan penyisipan item terjadi dalam satu transaksi; bila salah satu `menuId` tidak sah, tidak ada baris pesanan yang tersisa (dibuktikan tes dengan menghitung baris setelah kegagalan).
+8. [ ] `npm test` lulus dengan tes yang mencakup setiap kode error di kriteria 3, 5, dan 6.
+
+## Log
