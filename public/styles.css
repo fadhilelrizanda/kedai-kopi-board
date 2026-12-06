@@ -178,11 +178,12 @@ svg {
 
 .summary {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-5);
-  overflow-x: auto;
-  padding: 14px var(--space-5);
+  gap: var(--space-3) var(--space-5);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 14px var(--space-4);
   background: var(--rail);
   color: var(--paper);
 }
@@ -191,7 +192,7 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: max-content;
+  min-width: 0;
 }
 
 .summary__label {
@@ -207,7 +208,8 @@ svg {
   font-weight: 500;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .summary__note {
@@ -964,14 +966,9 @@ svg {
 
 @media (max-width: 700px) {
   .summary {
-    display: flex;
-    gap: var(--space-5);
-    overflow-x: auto;
-  }
-
-  .summary__stat {
-    flex: 0 0 auto;
-    min-width: 8rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
   .board {
@@ -980,6 +977,7 @@ svg {
     overflow-x: auto;
     overflow-y: clip;
     padding: var(--space-4) var(--space-4) var(--space-5);
+    scroll-padding-inline: var(--space-4);
     scroll-snap-type: x mandatory;
   }
 

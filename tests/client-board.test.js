@@ -58,6 +58,29 @@ function declarationsFor(selector) {
     .join(' ');
 }
 
+function mediaBlock(condition) {
+  const start = stylesCss.indexOf(`@media ${condition} {`);
+  if (start === -1) return '';
+
+  let depth = 0;
+  for (let index = start; index < stylesCss.length; index += 1) {
+    if (stylesCss[index] === '{') depth += 1;
+    else if (stylesCss[index] === '}') {
+      depth -= 1;
+      if (depth === 0) return stylesCss.slice(start, index + 1);
+    }
+  }
+
+  return '';
+}
+
+function mediaDeclarationsFor(condition, selector) {
+  return cssRules(mediaBlock(condition))
+    .filter((rule) => rule.selector === selector)
+    .map((rule) => rule.declarations)
+    .join(' ');
+}
+
 function delay(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -299,6 +322,28 @@ test('CSS tiket memakai paper, klip kuningan, nomor tabular, dan catatan ink-sof
   assert.match(note, /color:\s*var\(--ink-soft\)/);
 });
 
+test('CSS strip ringkasan dibatasi lebar konten, membungkus, dan menumpuk di 390px', () => {
+  const mobile = '(max-width: 700px)';
+
+  assert.match(declarationsFor('.summary'), /max-width:\s*1180px/);
+  assert.match(declarationsFor('.summary'), /margin:\s*0 auto/);
+  assert.match(declarationsFor('.summary'), /flex-wrap:\s*wrap/);
+  assert.match(declarationsFor('.summary'), /padding:\s*14px var\(--space-4\)/);
+  assert.doesNotMatch(declarationsFor('.summary'), /overflow-x:\s*auto/);
+
+  assert.match(mediaDeclarationsFor(mobile, '.summary'), /display:\s*grid/);
+  assert.match(
+    mediaDeclarationsFor(mobile, '.summary'),
+    /grid-template-columns:\s*minmax\(0, 1fr\)/,
+  );
+
+  assert.match(declarationsFor('.summary__stat'), /min-width:\s*0/);
+  assert.doesNotMatch(mediaDeclarationsFor(mobile, '.summary__stat'), /flex:\s*0 0 auto/);
+
+  assert.match(declarationsFor('.summary__value'), /white-space:\s*normal/);
+  assert.match(declarationsFor('.summary__value'), /overflow-wrap:\s*anywhere/);
+});
+
 test('CSS papan: kolom kosong terlihat, header lengket, dan geser snap 390px', () => {
   assert.match(declarationsFor('.board__list'), /min-height:\s*120px/);
   assert.match(declarationsFor('.board__empty'), /color:\s*var\(--ink-mute\)/);
@@ -309,6 +354,10 @@ test('CSS papan: kolom kosong terlihat, header lengket, dan geser snap 390px', (
   assert.match(
     stylesCss,
     /@media \(max-width: 700px\)[\s\S]*?\.board\s*\{[^}]*scroll-snap-type:\s*x mandatory/,
+  );
+  assert.match(
+    stylesCss,
+    /@media \(max-width: 700px\)[\s\S]*?\.board\s*\{[^}]*scroll-padding-inline:\s*var\(--space-4\)/,
   );
   assert.match(
     stylesCss,
