@@ -370,7 +370,7 @@ test('CSS papan: kolom kosong terlihat, header lengket, dan geser snap 390px', (
   assert.match(declarationsFor('.board__col'), /min-width:\s*0/);
 });
 
-test('di 390px header kolom menempel di puncak viewport saat halaman digulir', async (t) => {
+async function withBoardFixture(t, run) {
   if (browserExecutable === undefined) {
     t.skip(
       'tanpa browser (CHROME_PATH/LE_HEADLESS_SHELL tidak diset); layout diverifikasi saat env browser ada',
@@ -380,13 +380,18 @@ test('di 390px header kolom menempel di puncak viewport saat halaman digulir', a
 
   const directory = mkdtempSync(path.join(tmpdir(), 'client-board-layout-'));
   const profile = path.join(directory, 'profile');
-  const fixture = path.join(directory, 'barista.html');
   const cssHref = new URL('../public/styles.css', import.meta.url).href;
-  const markup = readFileSync(new URL('../public/barista.html', import.meta.url), 'utf8').replace(
-    'href="/styles.css"',
-    `href="${cssHref}"`,
+  const fixtures = new Map(
+    ['barista.html', 'index.html'].map((name) => {
+      const markup = readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8').replace(
+        'href="/styles.css"',
+        `href="${cssHref}"`,
+      );
+      const target = path.join(directory, name);
+      writeFileSync(target, markup);
+      return [name, target];
+    }),
   );
-  writeFileSync(fixture, markup);
 
   const browser = spawn(
     browserExecutable,
@@ -428,16 +433,6 @@ test('di 390px header kolom menempel di puncak viewport saat halaman digulir', a
     cdp = connectCdp(target.webSocketDebuggerUrl);
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride', {
-      width: 390,
-      height: 600,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-
-    const loaded = cdp.waitFor('Page.loadEventFired');
-    await cdp.send('Page.navigate', { url: pathToFileURL(fixture).href });
-    await loaded;
 
     const evaluate = async (expression) => {
       const result = await cdp.send('Runtime.evaluate', {
@@ -450,6 +445,30 @@ test('di 390px header kolom menempel di puncak viewport saat halaman digulir', a
       }
       return result.result.value;
     };
+
+    const loadAt = async (width, height, page = 'barista.html') => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const loaded = cdp.waitFor('Page.loadEventFired');
+      await cdp.send('Page.navigate', { url: pathToFileURL(fixtures.get(page)).href });
+      await loaded;
+    };
+
+    await run({ evaluate, loadAt });
+  } finally {
+    cdp?.close();
+    browser.kill('SIGKILL');
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('di 390px header kolom menempel di puncak viewport saat halaman digulir', async (t) => {
+  await withBoardFixture(t, async ({ evaluate, loadAt }) => {
+    await loadAt(390, 600);
 
     const stuck = await evaluate(`(async () => {
       const tickets = Array.from({ length: 20 }, (_, index) =>
@@ -478,9 +497,186 @@ test('di 390px header kolom menempel di puncak viewport saat halaman digulir', a
       `header kolom tidak menempel di puncak saat digulir: top ${stuck.top}`,
     );
     assert.equal(stuck.overflowY, 'clip');
-  } finally {
-    cdp?.close();
-    browser.kill('SIGKILL');
-    rmSync(directory, { recursive: true, force: true });
-  }
+  });
+});
+
+test('di 390px strip ringkasan muat penuh dan kolom papan berjarak 16px dari tepi', async (t) => {
+  await withBoardFixture(t, async ({ evaluate, loadAt }) => {
+    await loadAt(390, 700);
+
+    const narrow = await evaluate(`(async () => {
+      const values = ['137', 'Rp 1 287 000', 'Kopi Susu Gula Aren Spesial'];
+      const notes = ['tiket', 'rupiah', '120 terjual'];
+      document.querySelectorAll('.summary__value').forEach((node, index) => {
+        node.textContent = values[index];
+      });
+      document.querySelectorAll('.summary__note').forEach((node, index) => {
+        node.textContent = notes[index];
+      });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      const summary = document.querySelector('.summary').getBoundingClientRect();
+      const stats = Array.from(document.querySelectorAll('.summary__stat'), (node) =>
+        node.getBoundingClientRect()
+      );
+      const board = document.querySelector('.board');
+      const columns = Array.from(document.querySelectorAll('.board__col'));
+      const initialScrollLeft = board.scrollLeft;
+      const firstColumnLeft = columns[0].getBoundingClientRect().left;
+      const snapLefts = [];
+      for (const col of columns) {
+        col.scrollIntoView({ inline: 'start', block: 'nearest' });
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        snapLefts.push(col.getBoundingClientRect().left);
+      }
+
+      return {
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        summaryLeft: summary.left,
+        summaryRight: summary.right,
+        contentLeft: stats[0].left,
+        statRights: stats.map((rect) => rect.right),
+        initialScrollLeft,
+        firstColumnLeft,
+        snapLefts,
+      };
+    })()`);
+
+    assert.equal(narrow.scrollWidth, narrow.clientWidth, 'halaman tidak boleh punya gulir mendatar');
+    assert.ok(Math.abs(narrow.summaryLeft) <= 1, `strip mulai di x=0: ${narrow.summaryLeft}`);
+    assert.ok(
+      Math.abs(narrow.summaryRight - narrow.clientWidth) <= 1,
+      `strip selebar viewport: ${narrow.summaryRight} vs ${narrow.clientWidth}`,
+    );
+    assert.ok(
+      Math.abs(narrow.contentLeft - 16) <= 1,
+      `isi strip mulai di x=16: ${narrow.contentLeft}`,
+    );
+    for (const [index, right] of narrow.statRights.entries()) {
+      assert.ok(
+        right <= narrow.clientWidth + 1,
+        `stat ke-${index + 1} keluar viewport: kanan ${right}`,
+      );
+    }
+    assert.equal(
+      narrow.initialScrollLeft,
+      0,
+      `scrollLeft awal papan harus 0: ${narrow.initialScrollLeft}`,
+    );
+    assert.ok(
+      Math.abs(narrow.firstColumnLeft - 16) <= 1,
+      `kolom pertama berjarak 16px dari tepi: ${narrow.firstColumnLeft}`,
+    );
+    for (const [index, left] of narrow.snapLefts.entries()) {
+      assert.ok(
+        Math.abs(left - 16) <= 1,
+        `snap kolom ke-${index + 1} berjarak 16px dari tepi: ${left}`,
+      );
+    }
+
+    await loadAt(390, 700, 'index.html');
+    const cashier = await evaluate(`(async () => {
+      const values = ['137', 'Rp 1 287 000', 'Kopi Susu Gula Aren Spesial'];
+      document.querySelectorAll('.summary__value').forEach((node, index) => {
+        node.textContent = values[index];
+      });
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      const summary = document.querySelector('.summary').getBoundingClientRect();
+      const stats = Array.from(document.querySelectorAll('.summary__stat'), (node) =>
+        node.getBoundingClientRect()
+      );
+      const menu = document.querySelector('.kasir__menu').getBoundingClientRect();
+
+      return {
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        summaryLeft: summary.left,
+        summaryRight: summary.right,
+        contentLeft: stats[0].left,
+        statRights: stats.map((rect) => rect.right),
+        menuLeft: menu.left,
+      };
+    })()`);
+
+    assert.equal(cashier.scrollWidth, cashier.clientWidth, 'kasir tidak boleh punya gulir mendatar');
+    assert.ok(Math.abs(cashier.summaryLeft) <= 1, `strip kasir mulai di x=0: ${cashier.summaryLeft}`);
+    assert.ok(
+      Math.abs(cashier.summaryRight - cashier.clientWidth) <= 1,
+      `strip kasir selebar viewport: ${cashier.summaryRight} vs ${cashier.clientWidth}`,
+    );
+    assert.ok(
+      Math.abs(cashier.contentLeft - 16) <= 1,
+      `isi strip kasir mulai di x=16: ${cashier.contentLeft}`,
+    );
+    assert.ok(
+      Math.abs(cashier.contentLeft - cashier.menuLeft) <= 1,
+      `tepi isi strip = tepi isi kasir: ${cashier.contentLeft} vs ${cashier.menuLeft}`,
+    );
+    for (const [index, right] of cashier.statRights.entries()) {
+      assert.ok(
+        right <= cashier.clientWidth + 1,
+        `stat kasir ke-${index + 1} keluar viewport: kanan ${right}`,
+      );
+    }
+
+    await loadAt(1440, 900);
+    const wide = await evaluate(`(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const rect = (selector) => {
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return { left: box.left, right: box.right, width: box.width };
+      };
+      return {
+        summary: rect('.summary'),
+        topbar: rect('.topbar'),
+        board: rect('.board'),
+        maxWidth: getComputedStyle(document.querySelector('.summary')).maxWidth,
+        overflowX: getComputedStyle(document.querySelector('.summary')).overflowX,
+      };
+    })()`);
+
+    assert.equal(wide.maxWidth, '1180px');
+    assert.ok(
+      Math.abs(wide.summary.width - 1180) <= 1,
+      `lebar strip 1180px: ${wide.summary.width}`,
+    );
+    assert.ok(
+      Math.abs(wide.summary.left - wide.topbar.left) <= 1,
+      `tepi kiri strip = topbar: ${wide.summary.left} vs ${wide.topbar.left}`,
+    );
+    assert.ok(
+      Math.abs(wide.summary.right - wide.topbar.right) <= 1,
+      `tepi kanan strip = topbar: ${wide.summary.right} vs ${wide.topbar.right}`,
+    );
+    assert.ok(
+      Math.abs(wide.summary.left - wide.board.left) <= 1,
+      `tepi kiri strip = papan: ${wide.summary.left} vs ${wide.board.left}`,
+    );
+    assert.ok(
+      Math.abs(wide.summary.right - wide.board.right) <= 1,
+      `tepi kanan strip = papan: ${wide.summary.right} vs ${wide.board.right}`,
+    );
+    assert.notEqual(wide.overflowX, 'auto', `strip tidak boleh menggulir mendatar: ${wide.overflowX}`);
+
+    await loadAt(1440, 900, 'index.html');
+    const wideCashier = await evaluate(`(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const rect = (selector) => {
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return { left: box.left, right: box.right, width: box.width };
+      };
+      return { summary: rect('.summary'), kasir: rect('.kasir') };
+    })()`);
+
+    assert.ok(
+      Math.abs(wideCashier.summary.left - wideCashier.kasir.left) <= 1,
+      `tepi kiri strip = kasir: ${wideCashier.summary.left} vs ${wideCashier.kasir.left}`,
+    );
+    assert.ok(
+      Math.abs(wideCashier.summary.right - wideCashier.kasir.right) <= 1,
+      `tepi kanan strip = kasir: ${wideCashier.summary.right} vs ${wideCashier.kasir.right}`,
+    );
+  });
 });
