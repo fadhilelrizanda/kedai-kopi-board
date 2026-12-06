@@ -2,7 +2,7 @@
 id: 7
 title: 'Keranjang, total, kirim pesanan, dan panel terkirim'
 kind: ui
-status: todo
+status: done
 depends: [4, 6]
 verify:
   - npm test
@@ -21,13 +21,21 @@ Kasir bisa menyusun pesanan dari kartu menu: menambah item, mengatur jumlah, men
 
 ## Acceptance criteria
 
-1. [ ] Menekan `Tambah` pada item tersedia menambah 1 ke keranjang; menekan berulang menambah jumlah; item habis tidak dapat ditambahkan (tombol `disabled` dan handler mengabaikan `menuId` yang tidak tersedia).
-2. [ ] Panel keranjang menampilkan setiap baris: nama, harga satuan `Rp`, stepper `−`/`+` (44px, `aria-label` berisi nama item) dan jumlah; `−` pada qty 1 menghapus baris; `Hapus` menghapus baris; jumlah dibatasi 1–20; total tampil sebagai `Rp` besar dengan `tabular-nums`; panel ber-`aria-live="polite"`.
-3. [ ] Tombol `Kirim pesanan` nonaktif saat keranjang kosong atau nama pelanggan kosong; saat aktif, mengirim `POST /api/orders` dengan `{ customer, items: [{ menuId, qty }], note }` tanpa field harga; selama menunggu tombol menampilkan `Mengirim…` dan tidak dapat ditekan ulang; panel 390px dapat ditutup lewat tombol `Tutup keranjang`.
-4. [ ] Respons `201` mengganti panel dengan konfirmasi: `Pesanan #<dailyNumber> terkirim`, nama pelanggan, ringkas item, total, status `Baru` sebagai cap, dan tombol `Pesanan baru` yang mengosongkan keranjang dan mengembalikan panel; pengumuman `#cart-panel` ber-`aria-live="polite"`.
-5. [ ] Respons `400` menampilkan `error.message` dari server tepat di bawah field yang bersangkutan (nama → field nama, item/qty → panel item, catatan → textarea) atau di atas tombol kirim bila tidak dapat dipetakan; keranjang tidak hilang; pesan berwarna `--stamp-vermilion` dan ber-`role="alert"`.
-6. [ ] Kegagalan jaringan menampilkan `Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.` dan tombol kembali aktif.
-7. [ ] Di 390px panel keranjang menjadi bilah bawah tetap (tinggi ≥ 72px + safe-area) yang menampilkan jumlah item dan total, dan menekannya membuka panel penuh yang dapat ditutup; halaman tidak kehilangan tombol kirim.
-8. [ ] `tests/client-cart.test.js` menguji `createCart`/`add`/`setQty`/`remove`/`toPayload` dengan harga dari item, termasuk batas 20, qty 0 menghapus, dan total; `npm test`, `npm run typecheck`, serta `impeccable detect public/index.html public/styles.css` keluar 0.
+1. [x] Menekan `Tambah` pada item tersedia menambah 1 ke keranjang; menekan berulang menambah jumlah; item habis tidak dapat ditambahkan (tombol `disabled` dan handler mengabaikan `menuId` yang tidak tersedia).
+2. [x] Panel keranjang menampilkan setiap baris: nama, harga satuan `Rp`, stepper `−`/`+` (44px, `aria-label` berisi nama item) dan jumlah; `−` pada qty 1 menghapus baris; `Hapus` menghapus baris; jumlah dibatasi 1–20; total tampil sebagai `Rp` besar dengan `tabular-nums`; panel ber-`aria-live="polite"`.
+3. [x] Tombol `Kirim pesanan` nonaktif saat keranjang kosong atau nama pelanggan kosong; saat aktif, mengirim `POST /api/orders` dengan `{ customer, items: [{ menuId, qty }], note }` tanpa field harga; selama menunggu tombol menampilkan `Mengirim…` dan tidak dapat ditekan ulang; panel 390px dapat ditutup lewat tombol `Tutup keranjang`.
+4. [x] Respons `201` mengganti panel dengan konfirmasi: `Pesanan #<dailyNumber> terkirim`, nama pelanggan, ringkas item, total, status `Baru` sebagai cap, dan tombol `Pesanan baru` yang mengosongkan keranjang dan mengembalikan panel; pengumuman `#cart-panel` ber-`aria-live="polite"`.
+5. [x] Respons `400` menampilkan `error.message` dari server tepat di bawah field yang bersangkutan (nama → field nama, item/qty → panel item, catatan → textarea) atau di atas tombol kirim bila tidak dapat dipetakan; keranjang tidak hilang; pesan berwarna `--stamp-vermilion` dan ber-`role="alert"`.
+6. [x] Kegagalan jaringan menampilkan `Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.` dan tombol kembali aktif.
+7. [x] Di 390px panel keranjang menjadi bilah bawah tetap (tinggi ≥ 72px + safe-area) yang menampilkan jumlah item dan total, dan menekannya membuka panel penuh yang dapat ditutup; halaman tidak kehilangan tombol kirim.
+8. [x] `tests/client-cart.test.js` menguji `createCart`/`add`/`setQty`/`remove`/`toPayload` dengan harga dari item, termasuk batas 20, qty 0 menghapus, dan total; `npm test`, `npm run typecheck`, serta `impeccable detect public/index.html public/styles.css` keluar 0.
 
 ## Log
+- base: e9272820dc8342ae4282f088c0833d3c4a39a511
+- build: done -> LE-PLAN/07-keranjang-kirim/reports/01-builder-r0.md
+- review 1: CHANGES_REQUESTED, 1 blocking -> LE-PLAN/07-keranjang-kirim/reports/02-reviewer-r1.md
+- verify r1: ok -> reports/02-verify-r1.md
+- fix 1: done -> LE-PLAN/07-keranjang-kirim/reports/03-fixer-r1.md
+- review 2: PASS, 0 blocking -> LE-PLAN/07-keranjang-kirim/reports/04-reviewer-r2.md
+- verify r2: ok -> reports/04-verify-r2.md
+- done
